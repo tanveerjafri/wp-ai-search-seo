@@ -1,0 +1,12 @@
+.aiss-preview img { display: block; max-width: 160px; max-height: 100px; margin-top: 8px; border: 1px solid #dcdcde; }
+.aiss-bots { max-width: 820px; }
+.aiss-bots td { vertical-align: middle; }
+.aiss-presets .button { margin-right: 6px; }
+.aiss-check { max-width: 900px; margin-top: 16px; }
+.aiss-check th { width: 220px; font-weight: 600; }
+.aiss-check td:first-child { width: 28px; }
+.aiss-pass .dashicons { color: #00a32a; }
+.aiss-warn .dashicons { color: #dba617; }
+.aiss-fail .dashicons { color: #d63638; }
+.aiss-counter { display: inline-block; margin-top: 2px; }
+.aiss-over { color: #d63638; }
