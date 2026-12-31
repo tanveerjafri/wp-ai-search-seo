@@ -84,6 +84,8 @@ function aiss_site_check() {
 			$llms_files[] = $name;
 		}
 	}
+	// Ask the site only when this plugin should be the one answering.
+	$owner = ( $active && aiss_get( 'llms' ) && $public && ! $llms_files ) ? aiss_llms_owner() : '';
 	if ( ! $active || ! aiss_get( 'llms' ) ) {
 		$add( 'warn', 'llms.txt', __( 'llms.txt is switched off.', 'ai-search-seo' ) );
 	} elseif ( ! $public ) {
@@ -95,9 +97,17 @@ function aiss_site_check() {
 			/* translators: %s: file names, such as llms.txt. */
 			sprintf( __( 'A file named %s sits in the site folder, so the web server sends that file and not the one this plugin writes. Another plugin may have made it (Hostinger Tools has a "Create LLMs.txt" option). Switch that option off, or delete the file, to use this plugin\'s version.', 'ai-search-seo' ), implode( ' / ', $llms_files ) )
 		);
-	} elseif ( aiss_llms_served_by_other() ) {
+	} elseif ( 'other' === $owner || ( 'unknown' === $owner && aiss_hostinger_tools_active() ) ) {
 		/* translators: %s: llms.txt address. */
-		$add( 'warn', 'llms.txt', sprintf( __( 'Something else answers at %s, so visitors get that version and not the one this plugin writes. Another plugin may have its own llms.txt option (Hostinger Tools has "Create LLMs.txt"). Switch that option off to use this plugin\'s version.', 'ai-search-seo' ), aiss_llms_url() ) );
+		$add(
+			'warn',
+			'llms.txt',
+			'other' === $owner
+				/* translators: %s: llms.txt address. */
+				? sprintf( __( 'Something else answers at %s, so visitors get that version and not the one this plugin writes. Another plugin may have its own llms.txt option (Hostinger Tools has "Create LLMs.txt"). Switch that option off to use this plugin\'s version.', 'ai-search-seo' ), aiss_llms_url() )
+				/* translators: %s: llms.txt address. */
+				: sprintf( __( 'Hostinger Tools is active, and its "Create LLMs.txt" option answers at %s before this plugin can. If that option is on, switch it off in Hostinger Tools to use this plugin\'s version.', 'ai-search-seo' ), aiss_llms_url() )
+		);
 	} elseif ( '' !== $home_path ) {
 		/* translators: %s: llms.txt address. */
 		$add( 'warn', 'llms.txt', sprintf( __( 'Served at %s, but AI tools usually look for llms.txt at the root of the domain.', 'ai-search-seo' ), aiss_llms_url() ) );
@@ -137,20 +147,40 @@ function aiss_site_check() {
 }
 
 /**
- * Whether something other than this plugin answers at llms.txt (another plugin or a server rule).
+ * Who answers at llms.txt: 'self' (this plugin), 'other' (another plugin or a server rule) or 'unknown'.
  *
- * Asks the site for its own llms.txt each time the Site check tab opens. If the request fails,
- * it says no, so a host that blocks requests to itself never gets a false warning.
+ * Asks the site for its own llms.txt, at the exact address, each time the Site check tab opens.
+ * Some hosts block a site's requests to itself, and then the answer is 'unknown'.
+ *
+ * @return string
+ */
+function aiss_llms_owner() {
+	$response = wp_remote_get( aiss_llms_url(), array( 'timeout' => 5, 'redirection' => 2, 'sslverify' => false, 'headers' => array( 'Cache-Control' => 'no-cache' ) ) );
+	if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+		return 'unknown';
+	}
+	return '' === (string) wp_remote_retrieve_header( $response, 'x-ai-search-seo' ) ? 'other' : 'self';
+}
+
+/**
+ * Whether something other than this plugin answers at llms.txt.
  *
  * @return bool
  */
 function aiss_llms_served_by_other() {
-	// The exact address, with no query string: some plugins only answer the exact path.
-	$response = wp_remote_get( aiss_llms_url(), array( 'timeout' => 5, 'redirection' => 2, 'sslverify' => false, 'headers' => array( 'Cache-Control' => 'no-cache' ) ) );
-	if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
-		return false;
+	return 'other' === aiss_llms_owner();
+}
+
+/**
+ * Whether Hostinger Tools is active. It has its own llms.txt option that answers before this plugin.
+ *
+ * @return bool
+ */
+function aiss_hostinger_tools_active() {
+	if ( ! function_exists( 'is_plugin_active' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/plugin.php';
 	}
-	return '' === (string) wp_remote_retrieve_header( $response, 'x-ai-search-seo' );
+	return is_plugin_active( 'hostinger/hostinger.php' );
 }
 
 /**
