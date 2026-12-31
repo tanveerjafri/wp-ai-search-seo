@@ -145,7 +145,8 @@ function aiss_site_check() {
  * @return bool
  */
 function aiss_llms_served_by_other() {
-	$response = wp_remote_get( add_query_arg( 'aiss-check', time(), aiss_llms_url() ), array( 'timeout' => 5, 'redirection' => 2, 'sslverify' => false ) );
+	// The exact address, with no query string: some plugins only answer the exact path.
+	$response = wp_remote_get( aiss_llms_url(), array( 'timeout' => 5, 'redirection' => 2, 'sslverify' => false, 'headers' => array( 'Cache-Control' => 'no-cache' ) ) );
 	if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
 		return false;
 	}

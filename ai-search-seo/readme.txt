@@ -4,7 +4,7 @@ Tags: seo, llms.txt, ai crawlers, schema, robots.txt
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -45,6 +45,11 @@ Keep it. AI Search SEO notices it and adds only the AI crawler rules and llms.tx
 A real robots.txt file in the site folder takes over from WordPress. The Site check tab tells you when one is there.
 
 == Changelog ==
+
+= 1.0.2 =
+* Next to another SEO plugin, llms.txt describes each page with that plugin's meta description (Rank Math, Yoast SEO, All in One SEO, SEOPress, The SEO Framework).
+* Site check: now also spots a plugin that answers only at the exact llms.txt address, such as Hostinger Tools.
+* llms.txt no longer writes "Home: Home" for a front page titled Home.
 
 = 1.0.1 =
 * With Rank Math, Yoast SEO, All in One SEO, SEOPress, The SEO Framework, Slim SEO, SmartCrawl or Squirrly SEO active, the General and Identity tabs are hidden, since that plugin already holds those settings. llms.txt takes the description, email and phone from Rank Math, Yoast SEO, All in One SEO, SEOPress or The SEO Framework.

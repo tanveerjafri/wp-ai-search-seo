@@ -84,7 +84,8 @@ function aiss_post_summary( $id, $words = 28 ) {
 	if ( ! $post ) {
 		return '';
 	}
-	$desc = (string) get_post_meta( $id, '_aiss_desc', true );
+	// Next to another SEO plugin this plugin's own box is hidden, so that plugin's description is used.
+	$desc = aiss_full_mode() ? (string) get_post_meta( $id, '_aiss_desc', true ) : aiss_other_post_description( $id );
 	if ( '' === trim( $desc ) && has_excerpt( $post ) ) {
 		$desc = $post->post_excerpt;
 	}
@@ -92,6 +93,38 @@ function aiss_post_summary( $id, $words = 28 ) {
 		$desc = wp_trim_words( aiss_plain( strip_shortcodes( excerpt_remove_blocks( $post->post_content ) ) ), $words, '…' );
 	}
 	return aiss_plain( $desc );
+}
+
+/**
+ * A post's meta description as the other active SEO plugin has it.
+ *
+ * @param int $id Post ID.
+ * @return string Empty when unknown or when it still holds that plugin's variables.
+ */
+function aiss_other_post_description( $id ) {
+	$keys = array(
+		'Rank Math'         => 'rank_math_description',
+		'Yoast SEO'         => '_yoast_wpseo_metadesc',
+		'SEOPress'          => '_seopress_titles_desc',
+		'The SEO Framework' => '_genesis_description',
+	);
+	$other = aiss_other_seo_plugin();
+	$desc  = '';
+	if ( isset( $keys[ $other ] ) ) {
+		$desc = (string) get_post_meta( $id, $keys[ $other ], true );
+	} elseif ( 'All in One SEO' === $other ) {
+		global $wpdb;
+		$table = $wpdb->prefix . 'aioseo_posts';
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$desc = (string) $wpdb->get_var( $wpdb->prepare( "SELECT description FROM {$table} WHERE post_id = %d", $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		}
+	}
+	$desc = aiss_plain( $desc );
+	// Leave out text that still holds the plugin's variables, such as %excerpt% or #post_title.
+	if ( preg_match( '/%%?[a-z_]+%%?|#[a-z_]+/i', $desc ) ) {
+		$desc = '';
+	}
+	return (string) apply_filters( 'aiss_other_post_description', $desc, $id, $other );
 }
 
 /**

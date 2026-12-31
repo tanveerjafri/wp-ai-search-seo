@@ -99,7 +99,8 @@ function aiss_llms_build( $full = false ) {
 		foreach ( $posts as $post ) {
 			$title = aiss_md( get_the_title( $post ) );
 			if ( $post->ID === $front ) {
-				$title = __( 'Home', 'ai-search-seo' ) . ( '' !== $title ? ': ' . $title : '' );
+				$home  = __( 'Home', 'ai-search-seo' );
+				$title = ( '' === $title || 0 === strcasecmp( $title, $home ) ) ? $home : $home . ': ' . $title;
 			}
 			if ( $full ) {
 				$text = aiss_plain( strip_shortcodes( do_blocks( $post->post_content ) ) );
