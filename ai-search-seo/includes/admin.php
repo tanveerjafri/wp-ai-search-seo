@@ -266,7 +266,7 @@ function aiss_coexist_row() {
 		<td>
 			<label><input type="radio" name="<?php echo esc_attr( aiss_name( 'coexist' ) ); ?>" value="ai_only" <?php checked( aiss_get( 'coexist' ), 'ai_only' ); ?>> <?php esc_html_e( 'Keep adding the AI crawler rules and llms.txt', 'ai-search-seo' ); ?></label><br>
 			<label><input type="radio" name="<?php echo esc_attr( aiss_name( 'coexist' ) ); ?>" value="off" <?php checked( aiss_get( 'coexist' ), 'off' ); ?>> <?php esc_html_e( 'Switch this plugin off completely', 'ai-search-seo' ); ?></label>
-			<p class="description"><?php esc_html_e( 'With Yoast, Rank Math, All in One SEO, SEOPress or The SEO Framework active, titles, meta tags and schema always stay with that plugin.', 'ai-search-seo' ); ?></p>
+			<p class="description"><?php esc_html_e( 'With Yoast SEO, Rank Math, All in One SEO, SEOPress, The SEO Framework, Slim SEO, SmartCrawl or Squirrly SEO active, titles, meta tags and schema always stay with that plugin.', 'ai-search-seo' ); ?></p>
 		</td>
 	</tr>
 	<?php
@@ -352,7 +352,7 @@ function aiss_tab_crawlers() {
 function aiss_tab_llms() {
 	aiss_checkbox_row( 'llms', 'llms.txt', __( 'Serve /llms.txt, a short guide to the site for AI assistants', 'ai-search-seo' ) );
 	aiss_checkbox_row( 'llms_full', 'llms-full.txt', __( 'Also serve /llms-full.txt with the text of each page', 'ai-search-seo' ) );
-	aiss_textarea_row( 'llms_intro', __( 'Summary', 'ai-search-seo' ), ( aiss_full_mode() ? __( 'The opening lines of llms.txt. Leave empty to use the description from the Identity tab.', 'ai-search-seo' ) : sprintf( /* translators: %s: other SEO plugin. */ __( 'The opening lines of llms.txt. Leave empty to use the description set in %s.', 'ai-search-seo' ), aiss_other_seo_plugin() ) ), 3 );
+	aiss_textarea_row( 'llms_intro', __( 'Summary', 'ai-search-seo' ), ( aiss_full_mode() ? __( 'The opening lines of llms.txt. Leave empty to use the description from the Identity tab.', 'ai-search-seo' ) : sprintf( /* translators: %s: other SEO plugin. */ __( 'The opening lines of llms.txt. Leave empty to use the description set in %s, or the tagline.', 'ai-search-seo' ), aiss_other_seo_plugin() ) ), 3 );
 	?>
 	<tr>
 		<th scope="row"><?php esc_html_e( 'Include', 'ai-search-seo' ); ?></th>

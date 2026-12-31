@@ -187,7 +187,7 @@ foreach ( array( 'save_post', 'deleted_post', 'trashed_post', 'edited_term' ) as
 unset( $aiss_hook );
 
 // Rebuild them too when the other SEO plugin's identity settings change, since llms.txt uses them.
-foreach ( array( 'rank-math-options-titles', 'wpseo_titles' ) as $aiss_option ) {
+foreach ( array( 'rank-math-options-titles', 'wpseo_titles', 'aioseo_options', 'seopress_social_option_name', 'seopress_titles_option_name', 'autodescription-site-settings' ) as $aiss_option ) {
 	add_action( 'update_option_' . $aiss_option, function () {
 		delete_transient( 'aiss_llms' );
 		delete_transient( 'aiss_llms_full' );

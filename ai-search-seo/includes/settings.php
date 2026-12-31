@@ -87,17 +87,22 @@ add_action( 'update_option_aiss_settings', function () {
  * @return string
  */
 function aiss_other_seo_plugin() {
+	$checks = array(
+		'Yoast SEO'         => defined( 'WPSEO_VERSION' ) || defined( 'WPSEO_FILE' ),
+		'Rank Math'         => defined( 'RANK_MATH_VERSION' ) || class_exists( 'RankMath' ),
+		'All in One SEO'    => defined( 'AIOSEO_VERSION' ) || defined( 'AIOSEO_FILE' ) || function_exists( 'aioseo' ),
+		'SEOPress'          => defined( 'SEOPRESS_VERSION' ) || class_exists( 'SEOPress' ),
+		'The SEO Framework' => defined( 'THE_SEO_FRAMEWORK_VERSION' ),
+		'Slim SEO'          => defined( 'SLIM_SEO_VER' ),
+		'SmartCrawl'        => defined( 'SMARTCRAWL_VERSION' ),
+		'Squirrly SEO'      => defined( 'SQ_VERSION' ),
+	);
 	$found = '';
-	if ( defined( 'WPSEO_VERSION' ) ) {
-		$found = 'Yoast SEO';
-	} elseif ( defined( 'RANK_MATH_VERSION' ) ) {
-		$found = 'Rank Math';
-	} elseif ( defined( 'AIOSEO_VERSION' ) ) {
-		$found = 'All in One SEO';
-	} elseif ( defined( 'SEOPRESS_VERSION' ) || class_exists( 'SEOPress' ) ) {
-		$found = 'SEOPress';
-	} elseif ( defined( 'THE_SEO_FRAMEWORK_VERSION' ) ) {
-		$found = 'The SEO Framework';
+	foreach ( $checks as $name => $active ) {
+		if ( $active ) {
+			$found = $name;
+			break;
+		}
 	}
 	return (string) apply_filters( 'aiss_other_seo_plugin', $found );
 }
@@ -122,7 +127,8 @@ function aiss_ai_mode() {
 }
 
 /**
- * Who runs the site, as the other active SEO plugin has it (Rank Math or Yoast SEO).
+ * Who runs the site, as the other active SEO plugin has it (Rank Math, Yoast SEO, All in One SEO, SEOPress
+ * or The SEO Framework). Other SEO plugins give nothing here, so the site name and tagline are used.
  *
  * Used for llms.txt when that plugin owns the identity settings, so nothing is typed twice.
  *
@@ -155,9 +161,50 @@ function aiss_other_identity() {
 			'email' => $pick( $opts, array( 'org-email' ) ),
 			'phone' => $pick( $opts, array( 'org-phone' ) ),
 		);
+	} elseif ( 'All in One SEO' === $other ) {
+		$all    = json_decode( (string) get_option( 'aioseo_options', '' ), true );
+		$schema = isset( $all['searchAppearance']['global']['schema'] ) && is_array( $all['searchAppearance']['global']['schema'] ) ? $all['searchAppearance']['global']['schema'] : array();
+		$out    = array(
+			'name'  => $pick( $schema, array( 'organizationName', 'personName' ) ),
+			'desc'  => $pick( $schema, array( 'organizationDescription' ) ),
+			'email' => $pick( $schema, array( 'email' ) ),
+			'phone' => $pick( $schema, array( 'phone' ) ),
+		);
+		// All in One SEO allows smart tags such as #tagline in these fields.
+		if ( function_exists( 'aioseo' ) && isset( aioseo()->tags ) && is_object( aioseo()->tags ) && method_exists( aioseo()->tags, 'replaceTags' ) ) {
+			$out['name'] = (string) aioseo()->tags->replaceTags( $out['name'] );
+			$out['desc'] = (string) aioseo()->tags->replaceTags( $out['desc'] );
+		}
+		if ( false !== strpos( $out['desc'], '#' ) ) {
+			$out['desc'] = '';
+		}
+	} elseif ( 'SEOPress' === $other ) {
+		$social = (array) get_option( 'seopress_social_option_name', array() );
+		$titles = (array) get_option( 'seopress_titles_option_name', array() );
+		$out    = array(
+			'name'  => $pick( $social, array( 'seopress_social_knowledge_name' ) ),
+			'desc'  => $pick( $titles, array( 'seopress_titles_home_site_desc' ) ),
+			'email' => '',
+			'phone' => $pick( $social, array( 'seopress_social_knowledge_phone' ) ),
+		);
+		if ( false !== strpos( $out['desc'], '%%' ) ) {
+			$out['desc'] = '';
+		}
+	} elseif ( 'The SEO Framework' === $other ) {
+		$opts = (array) get_option( 'autodescription-site-settings', array() );
+		$out  = array(
+			'name'  => $pick( $opts, array( 'knowledge_name' ) ),
+			'desc'  => $pick( $opts, array( 'homepage_description' ) ),
+			'email' => '',
+			'phone' => '',
+		);
 	}
 	$out['email'] = is_email( $out['email'] ) ? $out['email'] : '';
 	$out['desc']  = aiss_plain( $out['desc'] );
+	// Leave out text that still holds the other plugin's variables, such as %sitename%.
+	if ( preg_match( '/%%?[a-z_]+%%?/i', $out['desc'] ) ) {
+		$out['desc'] = '';
+	}
 	return (array) apply_filters( 'aiss_other_identity', $out, $other );
 }
 
@@ -169,11 +216,10 @@ function aiss_other_identity() {
  */
 function aiss_identity( $key ) {
 	$map = array( 'name' => 'entity_name', 'desc' => 'entity_desc', 'email' => 'entity_email', 'phone' => 'entity_phone' );
+	// The Identity tab is hidden next to another SEO plugin, so its old values are not used either.
 	if ( ! aiss_full_mode() ) {
 		$other = aiss_other_identity();
-		if ( isset( $other[ $key ] ) && '' !== $other[ $key ] ) {
-			return $other[ $key ];
-		}
+		return isset( $other[ $key ] ) ? (string) $other[ $key ] : '';
 	}
 	return isset( $map[ $key ] ) ? trim( (string) aiss_get( $map[ $key ] ) ) : '';
 }

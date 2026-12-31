@@ -20,7 +20,7 @@ AI Search SEO gives ChatGPT, Claude, Perplexity, Gemini and Google a clear pictu
 * SEO title, meta description, FAQ, page type and noindex for each page.
 * Canonical links, Open Graph and X cards.
 * A site check that shows what still stops the site from appearing in AI answers.
-* Works next to Yoast SEO, Rank Math, All in One SEO, SEOPress and The SEO Framework by adding only the AI parts.
+* Works next to Yoast SEO, Rank Math, All in One SEO, SEOPress, The SEO Framework, Slim SEO, SmartCrawl and Squirrly SEO by adding only the AI parts, and hides the settings those plugins already have.
 
 No ads, no upsells, no tracking and no external requests.
 
@@ -47,7 +47,7 @@ A real robots.txt file in the site folder takes over from WordPress. The Site ch
 == Changelog ==
 
 = 1.0.1 =
-* With Rank Math, Yoast SEO or another SEO plugin active, the General and Identity tabs are hidden, since that plugin already holds those settings. llms.txt takes the description, email and phone from Rank Math or Yoast SEO.
+* With Rank Math, Yoast SEO, All in One SEO, SEOPress, The SEO Framework, Slim SEO, SmartCrawl or Squirrly SEO active, the General and Identity tabs are hidden, since that plugin already holds those settings. llms.txt takes the description, email and phone from Rank Math, Yoast SEO, All in One SEO, SEOPress or The SEO Framework.
 * Site check: shows robots.txt, AI search crawlers and llms.txt as blocked while Settings > Reading discourages search engines.
 * Site check: warns when an llms.txt file in the site folder, or another plugin, answers in place of this plugin's llms.txt.
 * Site check: warns when WordPress runs in a subfolder, where robots.txt rules have no effect.
