@@ -122,6 +122,63 @@ function aiss_ai_mode() {
 }
 
 /**
+ * Who runs the site, as the other active SEO plugin has it (Rank Math or Yoast SEO).
+ *
+ * Used for llms.txt when that plugin owns the identity settings, so nothing is typed twice.
+ *
+ * @return array name, desc, email, phone (empty strings when unknown).
+ */
+function aiss_other_identity() {
+	$out = array( 'name' => '', 'desc' => '', 'email' => '', 'phone' => '' );
+	$pick = function ( $opts, $keys ) {
+		foreach ( (array) $keys as $key ) {
+			if ( isset( $opts[ $key ] ) && is_scalar( $opts[ $key ] ) && '' !== trim( (string) $opts[ $key ] ) ) {
+				return trim( (string) $opts[ $key ] );
+			}
+		}
+		return '';
+	};
+	$other = aiss_other_seo_plugin();
+	if ( 'Rank Math' === $other ) {
+		$opts = (array) get_option( 'rank-math-options-titles', array() );
+		$out  = array(
+			'name'  => $pick( $opts, array( 'knowledgegraph_name', 'website_name' ) ),
+			'desc'  => $pick( $opts, array( 'organization_description', 'homepage_description' ) ),
+			'email' => $pick( $opts, array( 'email' ) ),
+			'phone' => $pick( $opts, array( 'phone' ) ),
+		);
+	} elseif ( 'Yoast SEO' === $other ) {
+		$opts = (array) get_option( 'wpseo_titles', array() );
+		$out  = array(
+			'name'  => $pick( $opts, array( 'company_name', 'website_name' ) ),
+			'desc'  => $pick( $opts, array( 'org-description', 'metadesc-home-wpseo' ) ),
+			'email' => $pick( $opts, array( 'org-email' ) ),
+			'phone' => $pick( $opts, array( 'org-phone' ) ),
+		);
+	}
+	$out['email'] = is_email( $out['email'] ) ? $out['email'] : '';
+	$out['desc']  = aiss_plain( $out['desc'] );
+	return (array) apply_filters( 'aiss_other_identity', $out, $other );
+}
+
+/**
+ * An Identity value: this plugin's own when it runs in full, otherwise the other SEO plugin's.
+ *
+ * @param string $key name, desc, email or phone.
+ * @return string
+ */
+function aiss_identity( $key ) {
+	$map = array( 'name' => 'entity_name', 'desc' => 'entity_desc', 'email' => 'entity_email', 'phone' => 'entity_phone' );
+	if ( ! aiss_full_mode() ) {
+		$other = aiss_other_identity();
+		if ( isset( $other[ $key ] ) && '' !== $other[ $key ] ) {
+			return $other[ $key ];
+		}
+	}
+	return isset( $map[ $key ] ) ? trim( (string) aiss_get( $map[ $key ] ) ) : '';
+}
+
+/**
  * Site name used in schema and social tags.
  *
  * @return string

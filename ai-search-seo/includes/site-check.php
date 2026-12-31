@@ -40,10 +40,17 @@ function aiss_site_check() {
 		);
 	}
 
-	$file = ABSPATH . 'robots.txt';
-	if ( file_exists( $file ) ) {
+	$home_path = trim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' );
+	$active    = aiss_ai_mode();
+	$file      = ABSPATH . 'robots.txt';
+	if ( ! $public ) {
+		$add( 'fail', __( 'robots.txt', 'ai-search-seo' ), __( 'While Settings > Reading discourages search engines, WordPress asks every crawler to stay away and this plugin adds no AI crawler rules.', 'ai-search-seo' ) );
+	} elseif ( '' !== $home_path ) {
+		/* translators: %s: the site's folder, such as /blog. */
+		$add( 'warn', __( 'robots.txt', 'ai-search-seo' ), sprintf( __( 'The site lives in the %s folder. Crawlers only read robots.txt at the root of the domain, so WordPress does not serve one here and the AI crawler rules have no effect. Put the rules in the robots.txt at the domain root instead.', 'ai-search-seo' ), '/' . $home_path ) );
+	} elseif ( file_exists( $file ) ) {
 		$add( 'fail', __( 'robots.txt', 'ai-search-seo' ), __( 'A robots.txt file sits in the site folder, so WordPress and this plugin cannot add rules to it. Delete or rename it to use the AI crawler rules.', 'ai-search-seo' ) );
-	} elseif ( aiss_get( 'manage_robots' ) ) {
+	} elseif ( $active && aiss_get( 'manage_robots' ) ) {
 		$add( 'pass', __( 'robots.txt', 'ai-search-seo' ), __( 'WordPress serves robots.txt and this plugin adds the AI crawler rules.', 'ai-search-seo' ) );
 	} else {
 		$add( 'warn', __( 'robots.txt', 'ai-search-seo' ), __( 'AI crawler rules are switched off.', 'ai-search-seo' ) );
@@ -55,23 +62,48 @@ function aiss_site_check() {
 			$search_blocked[] = $agent;
 		}
 	}
-	$add(
-		$search_blocked ? 'warn' : 'pass',
-		__( 'AI search crawlers', 'ai-search-seo' ),
-		$search_blocked
-			/* translators: %s: list of crawler names. */
-			? sprintf( __( 'These are blocked, so the site cannot appear in their answers: %s.', 'ai-search-seo' ), implode( ', ', $search_blocked ) )
-			: __( 'ChatGPT, Claude, Perplexity and other AI search crawlers can read the site.', 'ai-search-seo' )
-	);
+	if ( ! $public ) {
+		$add( 'fail', __( 'AI search crawlers', 'ai-search-seo' ), __( 'No AI search crawler can read the site while Settings > Reading discourages search engines.', 'ai-search-seo' ) );
+	} else {
+		$add(
+			$search_blocked ? 'warn' : 'pass',
+			__( 'AI search crawlers', 'ai-search-seo' ),
+			$search_blocked
+				/* translators: %s: list of crawler names. */
+				? sprintf( __( 'These are blocked, so the site cannot appear in their answers: %s.', 'ai-search-seo' ), implode( ', ', $search_blocked ) )
+				: __( 'ChatGPT, Claude, Perplexity and other AI search crawlers can read the site.', 'ai-search-seo' )
+		);
+	}
 
 	$pretty = '' !== (string) get_option( 'permalink_structure' );
 	$add( $pretty ? 'pass' : 'warn', __( 'Readable links', 'ai-search-seo' ), $pretty ? __( 'Posts use readable links.', 'ai-search-seo' ) : __( 'Posts use ?p= links. Choose a structure in Settings > Permalinks.', 'ai-search-seo' ) );
 
-	if ( aiss_get( 'llms' ) ) {
+	$llms_files = array();
+	foreach ( array( 'llms.txt', 'llms-full.txt' ) as $name ) {
+		if ( file_exists( ABSPATH . $name ) ) {
+			$llms_files[] = $name;
+		}
+	}
+	if ( ! $active || ! aiss_get( 'llms' ) ) {
+		$add( 'warn', 'llms.txt', __( 'llms.txt is switched off.', 'ai-search-seo' ) );
+	} elseif ( ! $public ) {
+		$add( 'fail', 'llms.txt', __( 'llms.txt is not served while Settings > Reading discourages search engines.', 'ai-search-seo' ) );
+	} elseif ( $llms_files ) {
+		$add(
+			'warn',
+			'llms.txt',
+			/* translators: %s: file names, such as llms.txt. */
+			sprintf( __( 'A file named %s sits in the site folder, so the web server sends that file and not the one this plugin writes. Another plugin may have made it (Hostinger Tools has a "Create LLMs.txt" option). Switch that option off, or delete the file, to use this plugin\'s version.', 'ai-search-seo' ), implode( ' / ', $llms_files ) )
+		);
+	} elseif ( aiss_llms_served_by_other() ) {
+		/* translators: %s: llms.txt address. */
+		$add( 'warn', 'llms.txt', sprintf( __( 'Something else answers at %s, so visitors get that version and not the one this plugin writes. Another plugin may have its own llms.txt option (Hostinger Tools has "Create LLMs.txt"). Switch that option off to use this plugin\'s version.', 'ai-search-seo' ), aiss_llms_url() ) );
+	} elseif ( '' !== $home_path ) {
+		/* translators: %s: llms.txt address. */
+		$add( 'warn', 'llms.txt', sprintf( __( 'Served at %s, but AI tools usually look for llms.txt at the root of the domain.', 'ai-search-seo' ), aiss_llms_url() ) );
+	} else {
 		/* translators: %s: llms.txt address. */
 		$add( 'pass', 'llms.txt', sprintf( __( 'Served at %s.', 'ai-search-seo' ), aiss_llms_url() ) );
-	} else {
-		$add( 'warn', 'llms.txt', __( 'llms.txt is switched off.', 'ai-search-seo' ) );
 	}
 
 	if ( aiss_full_mode() ) {
@@ -102,6 +134,22 @@ function aiss_site_check() {
 	}
 
 	return apply_filters( 'aiss_site_check', $checks );
+}
+
+/**
+ * Whether something other than this plugin answers at llms.txt (another plugin or a server rule).
+ *
+ * Asks the site for its own llms.txt each time the Site check tab opens. If the request fails,
+ * it says no, so a host that blocks requests to itself never gets a false warning.
+ *
+ * @return bool
+ */
+function aiss_llms_served_by_other() {
+	$response = wp_remote_get( add_query_arg( 'aiss-check', time(), aiss_llms_url() ), array( 'timeout' => 5, 'redirection' => 2, 'sslverify' => false ) );
+	if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+		return false;
+	}
+	return '' === (string) wp_remote_retrieve_header( $response, 'x-ai-search-seo' );
 }
 
 /**

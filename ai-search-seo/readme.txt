@@ -4,7 +4,7 @@ Tags: seo, llms.txt, ai crawlers, schema, robots.txt
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -45,6 +45,12 @@ Keep it. AI Search SEO notices it and adds only the AI crawler rules and llms.tx
 A real robots.txt file in the site folder takes over from WordPress. The Site check tab tells you when one is there.
 
 == Changelog ==
+
+= 1.0.1 =
+* With Rank Math, Yoast SEO or another SEO plugin active, the General and Identity tabs are hidden, since that plugin already holds those settings. llms.txt takes the description, email and phone from Rank Math or Yoast SEO.
+* Site check: shows robots.txt, AI search crawlers and llms.txt as blocked while Settings > Reading discourages search engines.
+* Site check: warns when an llms.txt file in the site folder, or another plugin, answers in place of this plugin's llms.txt.
+* Site check: warns when WordPress runs in a subfolder, where robots.txt rules have no effect.
 
 = 1.0.0 =
 * First release.

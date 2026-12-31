@@ -26,7 +26,7 @@ AI assistants now answer many of the questions people used to type into Google. 
 | llms.txt | Served at `/llms.txt` in the [llms.txt format](https://llmstxt.org/), with a summary, contact line and a linked list of your pages and posts. Optional `/llms-full.txt` with the text of each page. Pages marked noindex are left out. Works with any permalink setting. |
 | Sitemaps | Leaves user pages and noindex pages out of the WordPress sitemap. |
 | Site check | Checks search visibility, HTTPS, robots.txt, AI search access, permalinks, llms.txt, identity, profile links, share image and missing descriptions. |
-| Works with other SEO plugins | With Yoast SEO, Rank Math, All in One SEO, SEOPress or The SEO Framework active, it leaves titles, meta tags and schema to that plugin and adds only the AI crawler rules and llms.txt. Or switch it off completely. |
+| Works with other SEO plugins | With Yoast SEO, Rank Math, All in One SEO, SEOPress or The SEO Framework active, it leaves titles, meta tags and schema to that plugin and adds only the AI crawler rules and llms.txt, hiding the settings that plugin already has. llms.txt uses the description, email and phone from Rank Math or Yoast SEO. Or switch it off completely. |
 
 ## Requirements
 

@@ -69,7 +69,7 @@ function aiss_llms_build( $full = false ) {
 	$name  = aiss_md( aiss_plain( get_bloginfo( 'name' ) ) );
 	$intro = trim( (string) aiss_get( 'llms_intro' ) );
 	if ( '' === $intro ) {
-		$intro = trim( (string) aiss_get( 'entity_desc' ) );
+		$intro = aiss_identity( 'desc' );
 	}
 	if ( '' === $intro ) {
 		$intro = aiss_plain( get_bloginfo( 'description' ) );
@@ -79,7 +79,7 @@ function aiss_llms_build( $full = false ) {
 	if ( '' !== $intro ) {
 		$out .= '> ' . preg_replace( '/\s+/', ' ', $intro ) . "\n\n";
 	}
-	$contact = array_filter( array( aiss_get( 'entity_email' ), aiss_get( 'entity_phone' ) ) );
+	$contact = array_filter( array( aiss_identity( 'email' ), aiss_identity( 'phone' ) ) );
 	if ( $contact ) {
 		/* translators: %s: email address and phone number. */
 		$out .= sprintf( __( 'Contact: %s', 'ai-search-seo' ), implode( ' · ', $contact ) ) . "\n\n";
@@ -172,6 +172,7 @@ add_filter( 'do_parse_request', function ( $do, $wp ) {
 	header( 'Cache-Control: public, max-age=3600' );
 	header( 'Content-Type: text/plain; charset=utf-8' );
 	header( 'X-Robots-Tag: noindex' );
+	header( 'X-AI-Search-SEO: llms' );
 	echo aiss_llms_text( 'llms_full' === $file ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Plain text file.
 	exit;
 }, 10, 2 );
@@ -184,6 +185,15 @@ foreach ( array( 'save_post', 'deleted_post', 'trashed_post', 'edited_term' ) as
 	} );
 }
 unset( $aiss_hook );
+
+// Rebuild them too when the other SEO plugin's identity settings change, since llms.txt uses them.
+foreach ( array( 'rank-math-options-titles', 'wpseo_titles' ) as $aiss_option ) {
+	add_action( 'update_option_' . $aiss_option, function () {
+		delete_transient( 'aiss_llms' );
+		delete_transient( 'aiss_llms_full' );
+	} );
+}
+unset( $aiss_option );
 
 add_action( 'wp_head', function () {
 	if ( aiss_ai_mode() && aiss_get( 'llms' ) && get_option( 'blog_public' ) ) {

@@ -15,13 +15,20 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array
  */
 function aiss_tabs() {
-	return array(
+	$tabs = array(
 		'general'  => array( __( 'General', 'ai-search-seo' ), array( 'title_sep', 'home_title', 'home_desc', 'og_image', 'twitter_site', 'noindex_author', 'noindex_date', 'hide_users_sitemap', 'coexist' ) ),
 		'identity' => array( __( 'Identity', 'ai-search-seo' ), array( 'entity_type', 'entity_name', 'entity_desc', 'entity_logo', 'entity_email', 'entity_phone', 'job_title', 'knows_about', 'street', 'city', 'region', 'postal_code', 'country', 'price_range', 'area_served', 'same_as' ) ),
 		'crawlers' => array( __( 'AI crawlers', 'ai-search-seo' ), array( 'manage_robots', 'bots', 'extra_block' ) ),
 		'llms'     => array( 'llms.txt', array( 'llms', 'llms_full', 'llms_intro', 'llms_custom', 'llms_types', 'llms_max' ) ),
 		'check'    => array( __( 'Site check', 'ai-search-seo' ), array() ),
 	);
+	// With another SEO plugin active, it owns titles, meta tags, schema and who runs the site,
+	// so those tabs would only repeat its settings. The on/off choice moves to the AI crawlers tab.
+	if ( ! aiss_full_mode() ) {
+		unset( $tabs['general'], $tabs['identity'] );
+		$tabs['crawlers'][1][] = 'coexist';
+	}
+	return $tabs;
 }
 
 add_action( 'admin_init', function () {
@@ -201,8 +208,9 @@ function aiss_render_page() {
 		return;
 	}
 	$tabs = aiss_tabs();
-	$tab  = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'general'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-	$tab  = isset( $tabs[ $tab ] ) ? $tab : 'general';
+	$first = (string) key( $tabs );
+	$tab   = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : $first; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$tab   = isset( $tabs[ $tab ] ) ? $tab : $first;
 	$other = aiss_other_seo_plugin();
 	?>
 	<div class="wrap aiss-wrap">
@@ -211,7 +219,7 @@ function aiss_render_page() {
 			<div class="notice notice-info inline"><p>
 				<?php
 				/* translators: %s: other SEO plugin. */
-				echo esc_html( sprintf( __( '%s is active, so it keeps handling titles, meta tags and schema. This plugin can still add the AI crawler rules and llms.txt, as set on the General tab.', 'ai-search-seo' ), $other ) );
+				echo esc_html( sprintf( __( '%s is active, so it keeps handling titles, meta tags and schema. Its own settings are used for who runs the site, so this plugin shows only the AI crawler rules and llms.txt.', 'ai-search-seo' ), $other ) );
 				?>
 			</p></div>
 		<?php endif; ?>
@@ -247,6 +255,11 @@ function aiss_tab_general() {
 	aiss_checkbox_row( 'noindex_author', __( 'Author archives', 'ai-search-seo' ), __( 'Hide author archives from search engines', 'ai-search-seo' ) );
 	aiss_checkbox_row( 'noindex_date', __( 'Date archives', 'ai-search-seo' ), __( 'Hide date archives from search engines', 'ai-search-seo' ) );
 	aiss_checkbox_row( 'hide_users_sitemap', __( 'Sitemap', 'ai-search-seo' ), __( 'Leave user pages out of the sitemap', 'ai-search-seo' ) );
+	aiss_coexist_row();
+}
+
+/** The choice of what to do next to another SEO plugin. */
+function aiss_coexist_row() {
 	?>
 	<tr>
 		<th scope="row"><?php esc_html_e( 'With another SEO plugin', 'ai-search-seo' ); ?></th>
@@ -291,6 +304,9 @@ function aiss_tab_identity() {
 
 /** AI crawlers tab. */
 function aiss_tab_crawlers() {
+	if ( '' !== aiss_other_seo_plugin() ) {
+		aiss_coexist_row();
+	}
 	aiss_checkbox_row( 'manage_robots', __( 'robots.txt', 'ai-search-seo' ), __( 'Add AI crawler rules to robots.txt', 'ai-search-seo' ) );
 	?>
 	<tr>
@@ -336,7 +352,7 @@ function aiss_tab_crawlers() {
 function aiss_tab_llms() {
 	aiss_checkbox_row( 'llms', 'llms.txt', __( 'Serve /llms.txt, a short guide to the site for AI assistants', 'ai-search-seo' ) );
 	aiss_checkbox_row( 'llms_full', 'llms-full.txt', __( 'Also serve /llms-full.txt with the text of each page', 'ai-search-seo' ) );
-	aiss_textarea_row( 'llms_intro', __( 'Summary', 'ai-search-seo' ), __( 'The opening lines of llms.txt. Leave empty to use the description from the Identity tab.', 'ai-search-seo' ), 3 );
+	aiss_textarea_row( 'llms_intro', __( 'Summary', 'ai-search-seo' ), ( aiss_full_mode() ? __( 'The opening lines of llms.txt. Leave empty to use the description from the Identity tab.', 'ai-search-seo' ) : sprintf( /* translators: %s: other SEO plugin. */ __( 'The opening lines of llms.txt. Leave empty to use the description set in %s.', 'ai-search-seo' ), aiss_other_seo_plugin() ) ), 3 );
 	?>
 	<tr>
 		<th scope="row"><?php esc_html_e( 'Include', 'ai-search-seo' ); ?></th>
